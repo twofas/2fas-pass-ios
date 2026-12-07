@@ -35,19 +35,16 @@ extension ConnectInteractor {
             return false
         }
 
-        let key = pkPersBe
-        guard let signature = Data(base64Encoded: notification.data.sigPush) else {
+        guard let signature = Data(base64Encoded: notification.data.sigPush),
+              let suite = ConnectSuite(compressedPublicKeyByteCount: pkPersBe.count) else {
             return false
         }
 
-        do {
-            let publicKey = try P256.Signing.PublicKey(compressedRepresentation: key)
-            let signatureECDSA = try P256.Signing.ECDSASignature(rawRepresentation: signature)
-            return publicKey.isValidSignature(signatureECDSA, for: data)
-        } catch {
+        guard suite.isValidSignature(signature, for: data, publicKey: pkPersBe) else {
             Log("Notification has wrong signature", module: .connect, severity: .error)
             return false
         }
+        return true
     }
 
     func connect(
@@ -56,7 +53,8 @@ extension ConnectInteractor {
         onReceiveBrowserInfo: @escaping (WebBrowser) -> Void,
         shouldPerfromAction: @escaping (ConnectAction) async -> ConnectContinuation
     ) async throws {
-        guard let pkPersBe = Data(base64Encoded: notification.data.pkPersBe) else {
+        guard let pkPersBe = Data(base64Encoded: notification.data.pkPersBe),
+              let suite = ConnectSuite(compressedPublicKeyByteCount: pkPersBe.count) else {
             throw ConnectError.badNotificationData
         }
         let pkPersBeHex = pkPersBe.toHEXString()
@@ -87,7 +85,7 @@ extension ConnectInteractor {
             }
         }()
 
-        let keys = try createKeys(pkEpheBeHex: pkEpheBeHex)
+        let keys = try createKeys(pkEpheBeHex: pkEpheBeHex, suite: suite)
 
         let session = ConnectWebSocketSession(
             baseURL: Config.Connect.baseURL,

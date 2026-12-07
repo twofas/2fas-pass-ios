@@ -43,7 +43,7 @@ struct ConnectPullWebSocketSession {
         let challengeRequest = ConnectRequests.Challenge(
             schemeVersion: schemeVersion,
             payload: .init(
-                pkEpheMa: keys.publicKey.derRepresentation.base64EncodedString(),
+                pkEpheMa: keys.publicKeyDER.base64EncodedString(),
                 hkdfSalt: keys.hkdfSalt.base64EncodedString()
             )
         )

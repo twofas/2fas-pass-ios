@@ -182,7 +182,7 @@ struct ConnectCommunicationView: View {
 }
 
 #Preview {
-    let session = ConnectSession(version: .v2, sessionId: "", pkPersBeHex: "", pkEpheBeHex: "", signatureHex: "")
+    let session = ConnectSession(version: .v2, suite: .p256, sessionId: "", pkPersBeHex: "", pkEpheBeHex: "", signatureHex: "")
     
     Color.white
         .sheet(isPresented: .constant(true)) {

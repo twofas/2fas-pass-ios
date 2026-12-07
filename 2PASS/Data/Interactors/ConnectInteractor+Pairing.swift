@@ -68,7 +68,7 @@ extension ConnectInteractor {
         onReceiveBrowserInfo: @escaping (WebBrowser) -> Void
     ) async throws {
         let webBrowser = await webBrowsersInteractor.getWebBrowser(publicKey: session.pkPersBeHex)
-        let keys = try createKeys(pkEpheBeHex: session.pkEpheBeHex)
+        let keys = try createKeys(pkEpheBeHex: session.pkEpheBeHex, suite: session.suite)
         
         guard let deviceID = mainRepository.deviceID else {
             throw ConnectError.missingDeviceId

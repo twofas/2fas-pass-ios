@@ -79,34 +79,23 @@ final class ConnectInteractor: ConnectInteracting {
     
     struct SessionKeys {
         let sessionKey: SymmetricKey
-        let publicKey: P256.KeyAgreement.PublicKey
+
+        /// The phone's ephemeral public key as SPKI, sent to the browser as `pkEpheMa`.
+        let publicKeyDER: Data
         let hkdfSalt: Data
     }
     
-    func createKeys(pkEpheBeHex: String) throws(ConnectError) -> SessionKeys {
+    func createKeys(pkEpheBeHex: String, suite: ConnectSuite) throws(ConnectError) -> SessionKeys {
         do {
-            let ephePrivateKey = P256.KeyAgreement.PrivateKey(compactRepresentable: true)
-            let ephePublicKey = ephePrivateKey.publicKey
-            
             guard let pkEpheBeData = Data(hexString: pkEpheBeHex) else {
                 throw ConnectError.badData
             }
-            
-            let pkEpheBe = try P256.KeyAgreement.PublicKey(compressedRepresentation: pkEpheBeData)
-            let shared = try ephePrivateKey.sharedSecretFromKeyAgreement(with: pkEpheBe)
             
             guard let hkdfSalt = mainRepository.generateRandom(byteCount: Config.Connect.hkdfSaltByteCount) else {
                 throw ConnectError.createKeysFailure(nil)
             }
             
-            let sessionKey = shared.hkdfDerivedSymmetricKey(
-                using: SHA256.self,
-                salt: hkdfSalt,
-                sharedInfo: Keys.Connect.session.data(using: .utf8)!,
-                outputByteCount: 32
-            )
-            
-            return SessionKeys(sessionKey: sessionKey, publicKey: ephePublicKey, hkdfSalt: hkdfSalt)
+            return try suite.makeSessionKeys(peerPublicKey: pkEpheBeData, salt: hkdfSalt)
         } catch {
             throw ConnectError.createKeysFailure(error)
         }
