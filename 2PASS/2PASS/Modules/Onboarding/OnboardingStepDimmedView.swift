@@ -7,6 +7,10 @@
 import SwiftUI
 import CommonUI
 
+private struct Constants {
+    static let strikethroughThickness: CGFloat = 1
+}
+
 struct OnboardingStepDimmedView: View {
     let title: LocalizedStringResource
     let subtitle: LocalizedStringResource
@@ -34,11 +38,7 @@ struct OnboardingStepDimmedView: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(title)
                     .font(.calloutEmphasized)
-                    .overlay(alignment: .leading) {
-                        Rectangle()
-                            .frame(height: 1)
-                            .frame(maxWidth: isChecked ? .infinity : 0)
-                    }
+                    .animatedStrikethrough(isActive: isChecked)
                     .foregroundStyle(.neutral950)
                     .animation(.linear(duration: 0.3), value: isChecked)
                 
@@ -69,6 +69,51 @@ struct OnboardingStepDimmedView: View {
                 .opacity(areTextsGreyedOut ? 0.5 : 1)
                 .animation(.easeInOut, value: isSelected)
         )
+    }
+}
+
+private extension Text {
+
+    /// Strikes every line through, one after another; before iOS 18 the lines appear without the drawing animation.
+    @ViewBuilder
+    func animatedStrikethrough(isActive: Bool) -> some View {
+        if #available(iOS 18.0, *) {
+            textRenderer(StrikethroughTextRenderer(progress: isActive ? 1 : 0))
+        } else {
+            strikethrough(isActive)
+        }
+    }
+}
+
+@available(iOS 18.0, *)
+private struct StrikethroughTextRenderer: TextRenderer {
+    var progress: Double
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        let totalWidth = layout.reduce(0) { $0 + $1.typographicBounds.width }
+        var remainingWidth = totalWidth * progress
+
+        for line in layout {
+            context.draw(line)
+
+            let lineRect = line.typographicBounds.rect
+            let width = min(lineRect.width, remainingWidth)
+            remainingWidth -= width
+            guard width > 0 else { continue }
+
+            let strike = CGRect(
+                x: lineRect.minX,
+                y: lineRect.midY - Constants.strikethroughThickness / 2,
+                width: width,
+                height: Constants.strikethroughThickness
+            )
+            context.fill(Path(strike), with: .foreground)
+        }
     }
 }
 
