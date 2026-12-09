@@ -9,11 +9,6 @@ import CommonUI
 
 struct BackupConfigsAddRouter: Router {
 
-    let transitionNamespace: Namespace.ID?
-
-    static let webDAVSourceID = "backupConfigs.add.webDAV"
-    static let s3SourceID = "backupConfigs.add.s3"
-
     @MainActor
     static func buildView(onClose: @escaping @MainActor (BackupConfig.ID?) -> Void) -> some View {
         BackupConfigsAddView(
@@ -38,11 +33,9 @@ struct BackupConfigsAddRouter: Router {
         switch destination {
         case .webDAV(let onClose):
             BackupWebDAVConfigEditorRouter.buildView(configID: nil, onClose: onClose)
-                .matchedZoomDestination(id: Self.webDAVSourceID, in: transitionNamespace)
 
         case .s3(let onClose):
             BackupS3ConfigEditorRouter.buildView(configID: nil, onClose: onClose)
-                .matchedZoomDestination(id: Self.s3SourceID, in: transitionNamespace)
         }
     }
 }

@@ -14,7 +14,6 @@ struct BackupConfigsAddView: View {
     var presenter: BackupConfigsAddPresenter
 
     @Environment(\.colorScheme) private var colorScheme
-    @Namespace private var transitionNamespace
 
     var body: some View {
         NavigationStack {
@@ -43,7 +42,6 @@ struct BackupConfigsAddView: View {
                         subtitle: .backupConfigsProviderWebdavDescription,
                         action: presenter.selectWebDAV
                     )
-                    .matchedZoomSource(id: BackupConfigsAddRouter.webDAVSourceID, in: transitionNamespace)
                     
                     BackupConfigsAddProviderCell(
                         kind: .s3,
@@ -51,7 +49,6 @@ struct BackupConfigsAddView: View {
                         subtitle: .backupConfigsProviderS3Description,
                         action: presenter.selectS3
                     )
-                    .matchedZoomSource(id: BackupConfigsAddRouter.s3SourceID, in: transitionNamespace)
                 }
                 .padding(.vertical, Spacing.xll)
 
@@ -65,10 +62,7 @@ struct BackupConfigsAddView: View {
                     ToolbarCancelButton(action: presenter.cancel)
                 }
             }
-            .router(
-                router: BackupConfigsAddRouter(transitionNamespace: transitionNamespace),
-                destination: $presenter.destination
-            )
+            .router(router: BackupConfigsAddRouter(), destination: $presenter.destination)
         }
     }
 
