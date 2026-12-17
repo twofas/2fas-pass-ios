@@ -14,6 +14,9 @@ private struct Constants {
     
     static let topPadding: CGFloat = 32
     
+    /// The part of the top safe area a toast stays below; the rest it overlaps, beside the status bar's content.
+    static let topSafeAreaShare: CGFloat = 0.5
+    
     static let presentAnimationDuration = 0.5
     static let dismissAnimationDuration = 0.4
     static let opacityAnimationDuration = 0.2
@@ -91,6 +94,9 @@ struct ToastPresenterView: View {
     @State
     private var sensoryFeedback: Bool = false
     
+    @State
+    private var topSafeAreaInset: CGFloat = 0
+    
     private var sensoryFeedbackConfiguration: SensoryFeedbackConfiguration
     
     var body: some View {
@@ -121,7 +127,13 @@ struct ToastPresenterView: View {
                 .opacity(controller.isPresented ? 1 : 0)
                 .animation(.easeInOut(duration: Constants.opacityAnimationDuration), value: controller.isPresented)
         }
+        .offset(y: -topSafeAreaInset * (1 - Constants.topSafeAreaShare))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onGeometryChange(for: CGFloat.self, of: { proxy in
+            proxy.safeAreaInsets.top
+        }, action: { newValue in
+            topSafeAreaInset = newValue
+        })
         .onChange(of: controller.isPresented, { oldValue, newValue in
             guard newValue else {
                 return
