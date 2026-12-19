@@ -83,7 +83,6 @@ struct ConnectCommunicationSheetView<Content>: View where Content: View {
             // - compact width: the system ignores `.fitted`, and the height detent makes it a bottom sheet.
             navigationContainer {
                 sheetBody
-                    .frame(idealWidth: Constants.fittedSheetWidth, maxWidth: .infinity)
                     .background {
                         opaqueBackgroundBeforeGlass
                     }
