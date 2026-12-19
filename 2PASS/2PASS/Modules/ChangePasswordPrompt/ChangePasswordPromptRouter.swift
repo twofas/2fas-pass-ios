@@ -26,6 +26,7 @@ struct ChangePasswordPromptRouter: Router {
                 interactor: ModuleInteractorFactory.shared.changePasswordPromptModuleInteractor(),
                 onClose: onClose
             ))
+            .showingSheetGlass()
         }
     }
 

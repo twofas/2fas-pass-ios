@@ -106,7 +106,12 @@ extension AutofillPasswordsNavigationFlowController: PasswordsFlowControllerPare
                 }
             })]
         }
-        
+
+        // A hosting controller's own background is opaque and would hide the sheet's glass, which a SwiftUI `.sheet` shows.
+        if #available(iOS 26.0, *) {
+            controller.view.backgroundColor = .clear
+        }
+
         navigationController?.present(controller, animated: true)
     }
 }

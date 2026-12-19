@@ -137,7 +137,12 @@ extension MainFlowController: PasswordsNavigationFlowControllerParent {
                 }
             })]
         }
-        
+
+        // A hosting controller's own background is opaque and would hide the sheet's glass, which a SwiftUI `.sheet` shows.
+        if #available(iOS 26.0, *) {
+            controller.view.backgroundColor = .clear
+        }
+
         viewController.present(controller, animated: true)
     }
     
@@ -157,7 +162,12 @@ extension MainFlowController: PasswordsNavigationFlowControllerParent {
                 }
             })]
         }
-        
+
+        // A hosting controller's own background is opaque and would hide the sheet's glass, which a SwiftUI `.sheet` shows.
+        if #available(iOS 26.0, *) {
+            vc.view.backgroundColor = .clear
+        }
+
         vc.isModalInPresentation = true
         biometricPromptViewController = vc
 
@@ -189,6 +199,11 @@ extension MainFlowController: PasswordsNavigationFlowControllerParent {
                     return context.maximumDetentValue
                 }
             })]
+        }
+
+        // A hosting controller's own background is opaque and would hide the sheet's glass, which a SwiftUI `.sheet` shows.
+        if #available(iOS 26.0, *) {
+            vc.view.backgroundColor = .clear
         }
 
         vc.isModalInPresentation = true

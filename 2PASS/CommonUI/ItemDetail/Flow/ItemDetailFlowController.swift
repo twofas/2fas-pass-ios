@@ -126,6 +126,12 @@ extension ItemDetailFlowController: ItemDetailFlowControlling {
             sheet.selectedDetentIdentifier = .medium
             sheet.prefersGrabberVisible = true
         }
+
+        // A hosting controller's own background is opaque and would hide the sheet's glass, which a SwiftUI `.sheet` shows.
+        if #available(iOS 26.0, *) {
+            qrCodeViewController.view.backgroundColor = .clear
+        }
+
         modalPresenter.present(qrCodeViewController, animated: true)
     }
     

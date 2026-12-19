@@ -21,33 +21,29 @@ struct WiFiNetworkQRCodeView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                Color(uiColor: .systemBackground)
-                    .ignoresSafeArea()
+            VStack(spacing: Spacing.xl) {
+                Text(String(localized: .wifiQrJoinTitle(presenter.ssid)))
+                    .font(.title1Emphasized)
+                    .foregroundStyle(.base1000)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(Constants.titleLineLimit)
 
-                VStack(spacing: Spacing.xl) {
-                    Text(String(localized: .wifiQrJoinTitle(presenter.ssid)))
-                        .font(.title1Emphasized)
-                        .foregroundStyle(.base1000)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(Constants.titleLineLimit)
-
-                    if let qrCodeImage = presenter.qrCodeImage {
-                        qrCodeImage
-                            .interpolation(.none)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: Constants.qrCodeSize, height: Constants.qrCodeSize)
-                    } else {
-                        Image(systemName: "wifi.exclamationmark")
-                            .font(.system(size: Constants.fallbackIconSize, weight: .semibold))
-                            .foregroundStyle(.neutral500)
-                    }
+                if let qrCodeImage = presenter.qrCodeImage {
+                    qrCodeImage
+                        .interpolation(.none)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: Constants.qrCodeSize, height: Constants.qrCodeSize)
+                } else {
+                    Image(systemName: "wifi.exclamationmark")
+                        .font(.system(size: Constants.fallbackIconSize, weight: .semibold))
+                        .foregroundStyle(.neutral500)
                 }
-                .padding(.horizontal, Spacing.xl)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: UIDevice.isiPad ? .center : .top)
-                .ignoresSafeArea(UIDevice.isiPad ? .container : [], edges: .top)
             }
+            .padding(.horizontal, Spacing.xl)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: UIDevice.isiPad ? .center : .top)
+            .ignoresSafeArea(UIDevice.isiPad ? .container : [], edges: .top)
+            .showingSheetGlass()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

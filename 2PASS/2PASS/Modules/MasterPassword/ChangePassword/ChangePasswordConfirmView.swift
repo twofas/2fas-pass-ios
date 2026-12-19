@@ -34,7 +34,6 @@ struct ChangePasswordConfirmView: View {
         } else {
             content
                 .presentationDetents([.height(Constants.sheetHeight)])
-                .presentationDragIndicator(.visible)
         }
     }
 
@@ -78,6 +77,9 @@ struct ChangePasswordConfirmView: View {
         .padding(.horizontal, Spacing.xl)
         .padding(.bottom, Spacing.xl)
         .ignoresSafeArea(.keyboard)
+
+        // Opaque: through the glass the "Continue" button of the screen below would sit right under "Cancel".
+        .presentationBackground(.background)
     }
 }
 

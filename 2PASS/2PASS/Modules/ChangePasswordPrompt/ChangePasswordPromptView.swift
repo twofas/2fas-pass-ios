@@ -57,11 +57,14 @@ struct ChangePasswordPromptView: View {
 }
 
 #Preview {
-    Color.white
+    Color(.mainBackground)
+        .ignoresSafeArea()
         .sheet(isPresented: .constant(true)) {
             ChangePasswordPromptView(presenter: .init(
                 interactor: ModuleInteractorFactory.shared.changePasswordPromptModuleInteractor(),
                 onClose: {}
             ))
+            .presentationDetents([.height(ChangePasswordPromptViewConstants.sheetHeight)])
+            .interactiveDismissDisabled()
         }
 }
