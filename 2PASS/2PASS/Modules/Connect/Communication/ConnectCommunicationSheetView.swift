@@ -52,8 +52,19 @@ struct ConnectCommunicationSheetView<Content>: View where Content: View {
     @Environment(\.prefersDefaultSheetSize)
     private var prefersDefaultSheetSize
 
+    /// `nil` until the content's first layout; the sheet is presented at `initialSheetHeight` until then.
     @State
-    private var contentHeight = Constants.initialSheetHeight
+    private var measuredContentHeight: CGFloat?
+
+    @State
+    private var bodySize: CGSize?
+
+    @State
+    private var containerWidth: CGFloat?
+
+    private var contentHeight: CGFloat {
+        measuredContentHeight ?? Constants.initialSheetHeight
+    }
 
     @State
     private var presentationDetent: PresentationDetent = .height(Constants.initialSheetHeight)
@@ -86,7 +97,10 @@ struct ConnectCommunicationSheetView<Content>: View where Content: View {
                     .background {
                         opaqueBackgroundBeforeGlass
                     }
-                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: updateDetents)
+                    .onGeometryChange(for: CGSize.self, of: { $0.size }) {
+                        bodySize = $0
+                        updateDetents(bodySize: $0, containerWidth: containerWidth)
+                    }
             }
             .frame(idealWidth: Constants.fittedSheetWidth, maxWidth: .infinity, idealHeight: contentHeight)
             .presentationSizing(.fitted)
@@ -105,7 +119,10 @@ struct ConnectCommunicationSheetView<Content>: View where Content: View {
 
                     GeometryReader { _ in // Content align to top. Fix for change sheet height animation.
                         sheetBody
-                            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: updateDetents)
+                            .onGeometryChange(for: CGSize.self, of: { $0.size }) {
+                                bodySize = $0
+                                updateDetents(bodySize: $0, containerWidth: containerWidth)
+                            }
                     }
                 }
             }
@@ -126,14 +143,26 @@ struct ConnectCommunicationSheetView<Content>: View where Content: View {
 
     /// Tracks the content's measured height and republishes it as the single active detent (used only by
     /// the compact bottom-sheet presentation). Briefly exposes both the old and new heights so the change
-    /// animates, then collapses back to a single detent.
-    private func updateDetents(measuredHeight height: CGFloat) {
-        let oldHeight = contentHeight
-        contentHeight = ceil(height)
-        guard contentHeight != oldHeight else { return }
+    /// animates, then collapses back to a single detent. The first measurement only corrects the initial
+    /// guess: it lands during the presentation transition, which a later detent change would restart.
+    private func updateDetents(bodySize: CGSize?, containerWidth: CGFloat?) {
+        // The navigation stack first lays its content out in an empty container, at the content's
+        // narrowest width; only a body as wide as the sheet has a height the sheet can take.
+        guard let bodySize, let containerWidth, bodySize.width.rounded() == containerWidth.rounded() else { return }
 
-        presentationDetents = [.height(oldHeight), .height(contentHeight)]
-        presentationDetent = .height(contentHeight)
+        let newHeight = ceil(bodySize.height)
+
+        guard let oldHeight = measuredContentHeight else {
+            measuredContentHeight = newHeight
+            presentationDetents = [.height(newHeight)]
+            presentationDetent = .height(newHeight)
+            return
+        }
+        guard newHeight != oldHeight else { return }
+
+        measuredContentHeight = newHeight
+        presentationDetents = [.height(oldHeight), .height(newHeight)]
+        presentationDetent = .height(newHeight)
 
         Task { @MainActor in
             try await Task.sleep(for: Constants.resetPresentationDetentsAfterChangedHeightDelay)
@@ -156,6 +185,10 @@ struct ConnectCommunicationSheetView<Content>: View where Content: View {
                         }
                     }
                 }
+        }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing }) {
+            containerWidth = $0
+            updateDetents(bodySize: bodySize, containerWidth: $0)
         }
     }
 
