@@ -81,31 +81,47 @@ struct ConnectCommunicationSheetView<Content>: View where Content: View {
             // - regular width (iPad, `prefersDefaultSheetSize`): no detents → `.fitted` gives a content
             //   -sized card (ideal width so it isn't squeezed to its intrinsic content width).
             // - compact width: the system ignores `.fitted`, and the height detent makes it a bottom sheet.
-            sheetBody
-                .frame(idealWidth: Constants.fittedSheetWidth, maxWidth: .infinity)
-                .background((colorScheme == .dark ? Color.neutral100 : Color.neutral50).ignoresSafeArea())
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: updateDetents)
-                .presentationSizing(.fitted)
-                .if(!prefersDefaultSheetSize) {
-                    $0.presentationDetents(presentationDetents, selection: $presentationDetent)
-                }
+            navigationContainer {
+                sheetBody
+                    .frame(idealWidth: Constants.fittedSheetWidth, maxWidth: .infinity)
+                    .background {
+                        opaqueBackgroundBeforeGlass
+                    }
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: updateDetents)
+            }
+            .frame(idealWidth: Constants.fittedSheetWidth, maxWidth: .infinity, idealHeight: contentHeight)
+            .presentationSizing(.fitted)
+            .if(!prefersDefaultSheetSize) {
+                $0.presentationDetents(presentationDetents, selection: $presentationDetent)
+            }
         } else {
             // iOS 17.4 (no `presentationSizing`): iPhone/compact → content-hugging bottom sheet via height
             // detents; iPad (`prefersDefaultSheetSize`) → the system default page-sheet size (detents
             // skipped). The `GeometryReader` top-aligns the content so the height-change animation reads
             // cleanly, and the content fills the externally detent-sized sheet.
-            ZStack(alignment: .top) {
-                (colorScheme == .dark ? Color.neutral100 : Color.neutral50)
-                    .ignoresSafeArea()
+            navigationContainer {
+                ZStack(alignment: .top) {
+                    (colorScheme == .dark ? Color.neutral100 : Color.neutral50)
+                        .ignoresSafeArea()
 
-                GeometryReader { _ in // Content align to top. Fix for change sheet height animation.
-                    sheetBody
-                        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: updateDetents)
+                    GeometryReader { _ in // Content align to top. Fix for change sheet height animation.
+                        sheetBody
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: updateDetents)
+                    }
                 }
             }
             .if(!prefersDefaultSheetSize) {
                 $0.presentationDetents(presentationDetents, selection: $presentationDetent)
             }
+        }
+    }
+
+    /// Leaves the sheet's own glass visible on iOS 26 and later.
+    @ViewBuilder
+    private var opaqueBackgroundBeforeGlass: some View {
+        if #unavailable(iOS 26.0) {
+            (colorScheme == .dark ? Color.neutral100 : Color.neutral50)
+                .ignoresSafeArea()
         }
     }
 
@@ -126,9 +142,27 @@ struct ConnectCommunicationSheetView<Content>: View where Content: View {
         }
     }
 
-    /// The sheet's intrinsic content: identicon + title header over the content card, with the close
-    /// button overlaid. Sizes to its natural height so `.fitted` can measure it; on iOS 17.4 it is
-    /// hosted inside a `GeometryReader` and sized by detents instead.
+    /// The content runs under the bar, at the top or (iPhone Duo unfolded) the trailing edge, so the
+    /// measured content height alone sizes the detents.
+    private func navigationContainer(@ViewBuilder content: () -> some View) -> some View {
+        NavigationStack {
+            content()
+                .ignoresSafeArea(.container, edges: [.top, .horizontal])
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(.hidden, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ToolbarCancelButton {
+                            onClose?()
+                        }
+                    }
+                }
+        }
+    }
+
+    /// The sheet's intrinsic content: identicon + title header over the content card. Sizes to its
+    /// natural height so `.fitted` can measure it; on iOS 17.4 it is hosted inside a `GeometryReader`
+    /// and sized by detents instead.
     private var sheetBody: some View {
         VStack(spacing: 0) {
             VStack(spacing: Spacing.xl) {
@@ -154,19 +188,22 @@ struct ConnectCommunicationSheetView<Content>: View where Content: View {
                 .frame(minHeight: Constants.contentMinHeight)
                 .frame(maxWidth: .infinity)
                 .background(colorScheme == .dark ? .neutral50 : .base0)
-                .clipShape(RoundedRectangle(cornerRadius: Constants.contentCornerRadius))
+                .clipShape(cardShape)
                 .padding(.horizontal, Spacing.m)
                 .padding(.bottom, Spacing.m)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .overlay(alignment: .topTrailing) {
-            CloseButton {
-                onClose?()
-            }
-            .padding(Spacing.l)
-        }
     }
     
+    /// From iOS 26 the card's corners follow the sheet's, never tighter than `contentCornerRadius`.
+    private var cardShape: AnyShape {
+        if #available(iOS 26.0, *) {
+            AnyShape(ConcentricRectangle(corners: .concentric(minimum: .fixed(Constants.contentCornerRadius)), isUniform: true))
+        } else {
+            AnyShape(RoundedRectangle(cornerRadius: Constants.contentCornerRadius))
+        }
+    }
+
     private func hideKeyboard() {
         UIApplication.shared.hideKeyboard()
     }
@@ -185,5 +222,45 @@ extension EnvironmentValues {
     var prefersDefaultSheetSize: Bool {
         get { self[PrefersDefaultSheetSizeKey.self] }
         set { self[PrefersDefaultSheetSizeKey.self] = newValue }
+    }
+}
+
+#Preview {
+    @State @Previewable var showSheet = true
+
+    Button("Show") {
+        showSheet = true
+    }
+    .sheet(isPresented: $showSheet) {
+        ConnectCommunicationSheetView(
+            title: Text(.connectConnectionHeader),
+            identicon: """
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+                <rect x="4" y="4" width="10" height="10" fill="#4E7CF6"/>
+                <rect x="18" y="4" width="10" height="10" fill="#F6A04E"/>
+                <rect x="4" y="18" width="10" height="10" fill="#F6A04E"/>
+                <rect x="18" y="18" width="10" height="10" fill="#4E7CF6"/>
+                </svg>
+                """,
+            webBrowser: nil,
+            onClose: { showSheet = false }
+        ) {
+            ConnectCommunicationContentView(
+                iconColor: .danger500,
+                title: Label(.connectConnectionSecurityCheckTitle, image: .customExclamationmarkShieldFill),
+                description: Text(.connectConnectionSecurityCheckDescription),
+                actions: {
+                    HStack(spacing: Spacing.m) {
+                        Button(.connectConnectionSecurityCheckAcceptCta) {}
+                            .buttonStyle(.bezeledGray)
+
+                        Button(.commonCancel) {
+                            showSheet = false
+                        }
+                        .buttonStyle(.bezeled)
+                    }
+                }
+            )
+        }
     }
 }
