@@ -114,6 +114,9 @@ final class MainContainerViewController: UIViewController {
 
         // D. Install the new shell — it must be in the window before the subtree re-enters it, so a modal
         // presented from the detail re-enters a live window in the same pass and isn't torn down.
+        // It enters at the container's size: a freshly loaded view has the main screen's size, and on
+        // the unfolded iPhone Duo a shell resized only after entering the window gets no vertical bar.
+        desired.view.frame = view.bounds
         placeChild(desired)
         activeChild = desired
 
