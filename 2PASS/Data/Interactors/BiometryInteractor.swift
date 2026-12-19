@@ -376,6 +376,9 @@ private extension BiometryInteractor {
                             result(.success)
                         } else {
                             self?.disableBiometry()
+
+                            // A changed biometry set turned it off, not the user: ask again after the next login.
+                            self?.mainRepository.setRequestedForBiometryToLogin(false)
                             result(.failureWrongFingerprint)
                         }
                     } else {
