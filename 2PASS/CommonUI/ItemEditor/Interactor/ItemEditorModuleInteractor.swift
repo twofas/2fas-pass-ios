@@ -27,6 +27,7 @@ public enum SaveItemSuccess {
 public enum SaveItemError: Error {
     case userCancelled
     case uriNormalizationFailed
+    case itemNoLongerExists
     case interactorError(ItemsInteractorSaveError)
 }
 
@@ -238,7 +239,14 @@ extension ItemEditorModuleInteractor: ItemEditorModuleInteracting {
         tagIds: [ItemTagID]?
     ) -> SaveItemResult {
         let date = currentDateInteractor.currentDate
-        if let current = getEditItem()?.asLoginItem {
+        let editItem: ItemData?
+        do throws(SaveItemError) {
+            editItem = try currentEditItem()
+        } catch {
+            return .failure(error)
+        }
+
+        if let current = editItem?.asLoginItem {
             do {
                 try loginItemInteractor.updateLogin(
                     id: current.id,
@@ -324,7 +332,14 @@ extension ItemEditorModuleInteractor: ItemEditorModuleInteracting {
         tagIds: [ItemTagID]?
     ) -> SaveItemResult {
         let date = currentDateInteractor.currentDate
-        if let current = getEditItem()?.asSecureNote {
+        let editItem: ItemData?
+        do throws(SaveItemError) {
+            editItem = try currentEditItem()
+        } catch {
+            return .failure(error)
+        }
+
+        if let current = editItem?.asSecureNote {
             do {
                 try secureNoteItemInteractor.updateSecureNote(
                     id: current.id,
@@ -387,7 +402,14 @@ extension ItemEditorModuleInteractor: ItemEditorModuleInteracting {
         tagIds: [ItemTagID]?
     ) -> SaveItemResult {
         let date = currentDateInteractor.currentDate
-        if let current = getEditItem()?.asPaymentCard {
+        let editItem: ItemData?
+        do throws(SaveItemError) {
+            editItem = try currentEditItem()
+        } catch {
+            return .failure(error)
+        }
+
+        if let current = editItem?.asPaymentCard {
             do {
                 try paymentCardItemInteractor.updatePaymentCard(
                     id: current.id,
@@ -458,7 +480,14 @@ extension ItemEditorModuleInteractor: ItemEditorModuleInteracting {
         let date = currentDateInteractor.currentDate
         let nameValue = name ?? ""
 
-        if let current = getEditItem()?.asWiFi {
+        let editItem: ItemData?
+        do throws(SaveItemError) {
+            editItem = try currentEditItem()
+        } catch {
+            return .failure(error)
+        }
+
+        if let current = editItem?.asWiFi {
             do {
                 try wifiItemInteractor.updateWiFi(
                     id: current.id,
@@ -556,6 +585,17 @@ extension ItemEditorModuleInteractor: ItemEditorModuleInteracting {
         return editItemID
     }
     
+    /// `nil` for a new item; throws when the edited item was trashed or removed meanwhile.
+    private func currentEditItem() throws(SaveItemError) -> ItemData? {
+        guard editItemID != nil else {
+            return nil
+        }
+        guard let item = getEditItem() else {
+            throw .itemNoLongerExists
+        }
+        return item
+    }
+
     private func didSaveItem() {
         itemsInteractor.saveStorage()
         syncTriggerInteractor.syncAll()

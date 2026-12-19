@@ -84,7 +84,14 @@ final class ItemEditorNavigationFlowController: NavigationFlowController {
 
 extension ItemEditorNavigationFlowController: ItemEditorFlowControllerParent {
     func closeItemEditor(with result: SaveItemResult) {
-        parent?.closeItemEditor(with: result)
+        // UIKit drops a dismiss issued while an alert over the editor is still disappearing.
+        if let presentedTransition = navigationController.presentedViewController?.transitionCoordinator {
+            presentedTransition.animate(alongsideTransition: nil) { [weak self] _ in
+                self?.parent?.closeItemEditor(with: result)
+            }
+        } else {
+            parent?.closeItemEditor(with: result)
+        }
     }
 
     func itemEditorChangeProtectionLevel(
@@ -147,7 +154,7 @@ extension ItemEditorNavigationFlowController: ItemEditorFlowControllerParent {
         let title = String(localized: deleted ? .loginErrorDeletedOtherDevice : .loginErrorEditedOtherDevice)
         let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: .commonClose), style: .cancel) { [weak self] _ in
-            self?.parent?.closeItemEditor(with: .failure(.userCancelled))
+            self?.closeItemEditor(with: .failure(.userCancelled))
         })
         let presenter = navigationController.presentedViewController ?? navigationController
         presenter?.present(alert, animated: true)

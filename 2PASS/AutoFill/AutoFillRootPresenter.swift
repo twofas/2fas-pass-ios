@@ -182,7 +182,7 @@ final class AutoFillRootPresenter {
                     domain: ASExtensionErrorDomain,
                     code: ASExtensionError.userCanceled.rawValue
                 ))
-            case .uriNormalizationFailed, .interactorError:
+            case .uriNormalizationFailed, .itemNoLongerExists, .interactorError:
                 Log("AutoFill - Save password editor: failed \(error)", module: .autofill, severity: .error)
                 extensionContext.cancelRequest(withError: NSError(
                     domain: ASExtensionErrorDomain,
